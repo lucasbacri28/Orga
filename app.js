@@ -25,7 +25,10 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch{toast(
 let view='tasks',filter='open',list='',editId=null;
 let month=today().slice(0,7), selDay=today();
 
-function upsert(t){const i=tasks.findIndex(x=>x.id===t.id);i<0?tasks.push(t):tasks[i]=t;save();render()}
+function upsert(t,fresh){
+ // un rappel dont l'heure est déjà passée au moment de l'enregistrement ne sonne pas
+ if(fresh&&t.due&&t.remind!==''&&t.remind!=null){const f=fireAt(t);if(f<=Date.now())t.notifiedAt=f}
+ const i=tasks.findIndex(x=>x.id===t.id);i<0?tasks.push(t):tasks[i]=t;save();render()}
 function remove(ids){const gone=tasks.filter(x=>ids.includes(x.id));tasks=tasks.filter(x=>!ids.includes(x.id));save();render();
  toast(gone.length>1?gone.length+' tâches supprimées':'Tâche supprimée',()=>{tasks.push(...gone);save();render()})}
 
@@ -51,7 +54,8 @@ function row(x,showDate=true){
   <button class="body" data-a="ed"><div class="tt">${esc(x.title)}</div>
    <div class="meta">${x.prio==3?'<span class="h">Priorité haute</span>':''}
     ${showDate&&x.due?`<span class="${late?'r':''}">${esc(fmtDue(x.due,x.time))}</span>`:(!showDate&&x.time?`<span>${esc(x.time)}</span>`:'')}
-    ${x.list?`<span>#${esc(x.list)}</span>`:''}</div>
+    ${x.list?`<span>#${esc(x.list)}</span>`:''}
+    ${x.due&&x.remind!=null&&x.remind!==''&&!x.done?`<span class="bell" aria-label="Rappel : ${esc(REMIND[x.remind]||'')}"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>${esc(REMIND[x.remind]==="À l'heure de l'échéance"?'Rappel':REMIND[x.remind]||'')}</span>`:''}</div>
    ${x.notes?`<div class="note">${esc(x.notes)}</div>`:''}
   </button></li>`;
 }
@@ -60,6 +64,8 @@ function render(){
  const t=today(),open=tasks.filter(x=>!x.done),done=tasks.length-open.length;
  const p=tasks.length?Math.round(done/tasks.length*100):0;
  $('pbar').style.width=p+'%';$('ptxt').textContent=p+' %';
+ updateBadge();
+ if(typeof notifState==='function'&&$('nbanner'))try{notifState()}catch{}
  $('today').textContent=cap(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
 
  const lists=[...new Set(tasks.map(x=>x.list).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
@@ -76,9 +82,21 @@ function render(){
    filter==='open'?!x.done:filter==='today'?!x.done&&x.due&&x.due<=t:filter==='late'?isLate(x):x.done));
   r=filter==='done'?r.sort((a,b)=>b.doneAt-a.doneAt):r.sort(sorters[$('sort').value]);
   const msg={open:['Rien à faire','Appuyez sur + pour ajouter une tâche.'],today:["Rien pour aujourd'hui",'Profitez-en !'],late:['Aucun retard','Tout est à jour.'],done:['Aucune tâche terminée','Cochez une tâche quand elle est faite.']}[filter];
-  $('list').innerHTML=r.length?r.map(x=>row(x)).join(''):`<li class="empty"><b>${q?'Aucun résultat':!tasks.length?'Bienvenue !':msg[0]}</b>${q?'Essayez un autre mot.':!tasks.length?'Appuyez sur + pour créer votre première tâche, ou ouvrez le menu ⋮ pour charger des exemples.':msg[1]}</li>`;
+  const grouped=filter!=='done'&&['smart','due'].includes($('sort').value);
+  let last=null;
+  $('list').innerHTML=r.length?r.map(x=>{if(!grouped)return row(x);const g=dueGroup(x);const h=g!==last?`<li class="grp ${g==='En retard'?'r':''}">${g}</li>`:'';last=g;return h+row(x)}).join(''):`<li class="empty"><b>${q?'Aucun résultat':!tasks.length?'Bienvenue !':msg[0]}</b>${q?'Essayez un autre mot.':!tasks.length?'Appuyez sur + pour créer votre première tâche, ou ouvrez le menu ⋮ pour charger des exemples.':msg[1]}</li>`;
   $('clear').hidden=!done;
  }else renderCal();
+}
+
+function dueGroup(x){
+ if(!x.due)return 'Sans échéance';
+ const t=today();
+ if(x.due<t)return 'En retard';
+ if(x.due===t)return "Aujourd'hui";
+ if(x.due===addDays(t,1))return 'Demain';
+ if(x.due<=addDays(t,7))return 'Cette semaine';
+ return 'Plus tard';
 }
 
 function renderCal(){
@@ -139,6 +157,8 @@ function openSheet(x,day){
  $('f-title').value=x?.title||'';$('f-notes').value=x?.notes||'';
  $('f-due').value=x?x.due||'':day||'';$('f-time').value=x?.time||'';
  $('f-prio').value=x?.prio||2;$('f-list').value=x?.list||(list||'');
+ $('f-remind').value=x?(x.remind??''):'0';
+ syncRemind();
  sheet.showModal();
  if(!x)setTimeout(()=>$('f-title').focus(),50);
 }
@@ -151,14 +171,14 @@ $('form').addEventListener('submit',e=>{
  const title=$('f-title').value.trim();if(!title)return;
  const old=tasks.find(x=>x.id===editId);
  upsert({...(old||{id:uid(),done:false,created:Date.now(),doneAt:0}),
-  title,notes:$('f-notes').value.trim(),due:$('f-due').value||'',time:$('f-time').value||'',prio:+$('f-prio').value,list:$('f-list').value.trim()});
+  title,notes:$('f-notes').value.trim(),due:$('f-due').value||'',time:$('f-time').value||'',prio:+$('f-prio').value,list:$('f-list').value.trim(),remind:$('f-remind').value},true);
  sheet.close();
  if(!old)toast('Tâche ajoutée');
 });
 
 /* ---------- menu ---------- */
 const menu=$('menu');
-$('menuBtn').onclick=()=>menu.showModal();
+$('menuBtn').onclick=()=>{notifState();menu.showModal()};
 $('menuClose').onclick=()=>menu.close();
 menu.addEventListener('click',e=>{if(e.target===menu)menu.close()});
 $('export').onclick=()=>{
@@ -171,7 +191,7 @@ $('import').onchange=async e=>{
  try{
   const d=JSON.parse(await f.text()),arr=Array.isArray(d)?d:d.tasks;
   if(!Array.isArray(arr))throw 0;
-  const clean=arr.filter(x=>x&&typeof x.title==='string').map(x=>({id:String(x.id||uid()),title:x.title.slice(0,200),notes:String(x.notes||'').slice(0,2000),done:!!x.done,prio:[1,2,3].includes(+x.prio)?+x.prio:2,due:/^\d{4}-\d{2}-\d{2}$/.test(x.due)?x.due:'',time:/^\d{2}:\d{2}$/.test(x.time)?x.time:'',list:String(x.list||'').slice(0,40),created:+x.created||Date.now(),doneAt:+x.doneAt||0}));
+  const clean=arr.filter(x=>x&&typeof x.title==='string').map(x=>({id:String(x.id||uid()),title:x.title.slice(0,200),notes:String(x.notes||'').slice(0,2000),done:!!x.done,prio:[1,2,3].includes(+x.prio)?+x.prio:2,due:/^\d{4}-\d{2}-\d{2}$/.test(x.due)?x.due:'',time:/^\d{2}:\d{2}$/.test(x.time)?x.time:'',list:String(x.list||'').slice(0,40),created:+x.created||Date.now(),doneAt:+x.doneAt||0,remind:x.remind in REMIND?String(x.remind):'',notifiedAt:+x.notifiedAt||0}));
   const ids=new Set(clean.map(x=>x.id));tasks=[...tasks.filter(x=>!ids.has(x.id)),...clean];save();render();
   menu.close();toast(clean.length+' tâche'+(clean.length>1?'s':'')+' importée'+(clean.length>1?'s':''));
  }catch{toast('Fichier de sauvegarde illisible')}
@@ -185,7 +205,8 @@ $('demo').onclick=()=>{
   ['Déclaration de TVA mensuelle',3,addDays(t,3),'','Fiscal',''],
   ['Mettre à jour le tableau de suivi',1,addDays(t,6),'','Équipe',''],
   ['Faire les courses',1,addDays(t,2),'18:30','Perso','']]
- .forEach(([title,prio,due,time,l,notes],i)=>tasks.push({id:uid(),title,notes,done:false,prio,due,time,list:l,created:Date.now()+i,doneAt:0}));
+ .forEach(([title,prio,due,time,l,notes],i)=>tasks.push({id:uid(),title,notes,done:false,prio,due,time,list:l,created:Date.now()+i,doneAt:0,remind:'0'}));
+ tasks.forEach(x=>{if(x.due&&x.remind==='0'&&!x.notifiedAt){const f=fireAt(x);if(f<=Date.now())x.notifiedAt=f}});
  save();menu.close();render();toast('Exemples ajoutés');
 };
 
@@ -197,6 +218,111 @@ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.sta
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
 $('howto').textContent=standalone?'L’application est installée sur cet appareil.':ios?'Pour installer sur iPhone : dans Safari, touchez Partager puis « Sur l’écran d’accueil ».':'Pour installer : dans le menu du navigateur, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- rappels et notifications ---------- */
+// Pas de serveur : les rappels sont vérifiés par l'app quand elle est ouverte ou en arrière-plan récent.
+// Pour des alertes garanties même app fermée, l'export .ics met les échéances dans le calendrier du téléphone.
+const REMIND={'':'Aucun','0':"À l'heure de l'échéance",'15':'15 min avant','60':'1 h avant','1440':'La veille'};
+function syncRemind(){$('f-remind').disabled=!$('f-due').value}
+$('f-due').addEventListener('input',syncRemind);
+const dueAt=x=>{const d=parse(x.due);const [h,m]=(x.time||'09:00').split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()};
+const fireAt=x=>dueAt(x)-(+x.remind)*60000;
+const canNotify=()=>'Notification' in window&&Notification.permission==='granted';
+async function notify(title,body,tag){
+ if(canNotify()){
+  try{const reg=await navigator.serviceWorker?.getRegistration();
+   if(reg){await reg.showNotification(title,{body,tag,icon:'icons/icon-192.png',badge:'icons/icon-192.png',data:{tag}});return}
+   new Notification(title,{body,tag,icon:'icons/icon-192.png'});return}catch{}
+ }
+ if(!document.hidden)toast(title+' — '+body);
+}
+function checkReminders(){
+ const now=Date.now();let changed=false;
+ for(const x of tasks){
+  if(x.done||!x.due||x.remind==null||x.remind==='')continue;
+  const f=fireAt(x);
+  if(f<=now&&now-f<12*3600e3&&x.notifiedAt!==f){
+   x.notifiedAt=f;changed=true;
+   notify('⏰ '+x.title,(dueAt(x)<now-10*60000?'Échéance dépassée : ':+x.remind===0?'C’est maintenant : ':'Échéance : ')+fmtDue(x.due,x.time),x.id);
+  }
+ }
+ if(changed)save();
+ dailySummary();
+}
+function dailySummary(){
+ if(!settings.summary||!canNotify())return;
+ const t=today(),h=new Date().getHours();
+ if(settings.lastSummary===t||h<7)return;
+ const open=tasks.filter(x=>!x.done),td=open.filter(x=>x.due===t).length,late=open.filter(isLate).length;
+ settings.lastSummary=t;saveSettings();
+ if(!td&&!late)return;
+ notify('Votre journée',[td&&`${td} tâche${td>1?'s':''} aujourd'hui`,late&&`${late} en retard`].filter(Boolean).join(' · '),'resume');
+}
+function updateBadge(){
+ const n=tasks.filter(x=>!x.done&&x.due&&x.due<=today()).length;
+ try{n?navigator.setAppBadge?.(n):navigator.clearAppBadge?.()}catch{}
+}
+let settings={summary:true,lastSummary:'',hideBanner:false};
+try{Object.assign(settings,JSON.parse(localStorage.getItem(KEY+'-settings'))||{})}catch{}
+const saveSettings=()=>{try{localStorage.setItem(KEY+'-settings',JSON.stringify(settings))}catch{}};
+
+function notifState(){
+ const ok='Notification' in window;
+ const st=!ok?'na':Notification.permission;
+ $('notifBtn').textContent=st==='granted'?'Notifications activées':'Activer les notifications';
+ $('notifBtn').disabled=st==='granted'||st==='na';
+ $('notifInfo').textContent=st==='granted'?'Vous recevrez un rappel pour les tâches qui en ont un.'
+  :st==='denied'?'Les notifications sont bloquées. Réactivez-les dans les réglages du téléphone, rubrique Notifications.'
+  :st==='na'?(ios&&!standalone?'Sur iPhone, installez d’abord l’app sur l’écran d’accueil (iOS 16.4 ou plus), puis ouvrez-la depuis l’icône.':'Ce navigateur ne gère pas les notifications.')
+  :'Autorisez les notifications pour recevoir vos rappels d’échéance.';
+ $('summary').checked=settings.summary;
+ $('nbanner').hidden=settings.hideBanner||st==='granted'||st==='denied'||!tasks.some(x=>!x.done&&x.due);
+}
+async function askNotif(){
+ if(!('Notification' in window))return notifState();
+ try{await Notification.requestPermission()}catch{}
+ notifState();
+ if(canNotify()){toast('Notifications activées');checkReminders()}
+}
+$('notifBtn').onclick=askNotif;
+$('nYes').onclick=askNotif;
+$('nNo').onclick=()=>{settings.hideBanner=true;saveSettings();notifState()};
+$('summary').onchange=e=>{settings.summary=e.target.checked;saveSettings()};
+navigator.serviceWorker?.addEventListener('message',e=>{const x=tasks.find(t=>t.id===e.data?.open);if(x)openSheet(x)});
+const openParam=new URLSearchParams(location.search).get('t');
+
+/* ---------- export vers le calendrier du téléphone (.ics) ---------- */
+const icsEsc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const icsDate=(s,time)=>s.replace(/-/g,'')+(time?'T'+time.replace(':','')+'00':'');
+function icsEvent(x){
+ const allDay=!x.time;
+ const end=allDay?icsDate(addDays(x.due,1)):null;
+ const L=['BEGIN:VEVENT','UID:'+x.id+'@mes-taches','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',
+  allDay?'DTSTART;VALUE=DATE:'+icsDate(x.due):'DTSTART:'+icsDate(x.due,x.time),
+  allDay?'DTEND;VALUE=DATE:'+end:'DURATION:PT30M',
+  'SUMMARY:'+icsEsc(x.title)];
+ if(x.notes)L.push('DESCRIPTION:'+icsEsc(x.notes));
+ if(x.remind!=null&&x.remind!==''){
+  // journée entière : rappel calculé à partir de 9 h le jour J
+  const min=allDay?9*60-(+x.remind):-(+x.remind);
+  L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(x.title),'TRIGGER:'+(min<0?'-':'')+'PT'+Math.abs(min)+'M','END:VALARM');
+ }
+ L.push('END:VEVENT');return L;
+}
+function downloadIcs(items,name){
+ if(!items.length)return toast('Aucune tâche avec une date à exporter');
+ const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mes taches//FR','CALSCALE:GREGORIAN',...items.flatMap(icsEvent),'END:VCALENDAR'].join('\r\n');
+ const file=new File([txt],name,{type:'text/calendar'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ toast('Ouvrez le fichier pour l’ajouter à votre calendrier');
+}
+$('f-ics').onclick=()=>{
+ const due=$('f-due').value;if(!due)return toast('Choisissez d’abord une date');
+ const old=tasks.find(x=>x.id===editId)||{id:uid()};
+ downloadIcs([{...old,title:$('f-title').value.trim()||'Tâche',notes:$('f-notes').value.trim(),due,time:$('f-time').value,remind:$('f-remind').value}],'tache.ics');
+};
+$('icsAll').onclick=()=>downloadIcs(tasks.filter(x=>!x.done&&x.due&&x.due>=today()),'mes-echeances.ics');
 
 /* ---------- mises à jour automatiques ---------- */
 // __VERSION__ est remplacé à chaque mise en ligne par l'action GitHub (.github/workflows/deploy.yml).
@@ -231,8 +357,12 @@ try{
 }catch{}
 
 /* rafraîchir à minuit / au retour sur l'app */
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();checkUpdate()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();checkUpdate();checkReminders()}});
+setInterval(checkReminders,30000);
 
 let v0='tasks';try{v0=localStorage.getItem(KEY+'-view')||'tasks'}catch{}
 show(v0==='cal'?'cal':'tasks');
+notifState();
+setTimeout(checkReminders,1000);
+if(openParam){const x=tasks.find(t=>t.id===openParam);history.replaceState(null,'',location.pathname);if(x)openSheet(x)}
 }

@@ -1,6 +1,8 @@
 {
   "version": "__VERSION__",
   "notes": [
-    "Mise à jour automatique de l'application"
+    "Rappels et notifications pour vos échéances",
+    "Tâches regroupées par échéance (en retard, aujourd'hui, demain…)",
+    "Ajout des échéances au calendrier du téléphone"
   ]
 }

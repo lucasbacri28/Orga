@@ -27,3 +27,13 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || caches.match('index.html')))
   );
 });
+
+// Toucher une notification ouvre l'app sur la tâche concernée.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const id = e.notification.data && e.notification.data.tag;
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
+    for (const c of list) { c.postMessage({open: id}); return c.focus(); }
+    return self.clients.openWindow('./' + (id && id !== 'resume' ? '?t=' + encodeURIComponent(id) : ''));
+  }));
+});

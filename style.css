@@ -131,7 +131,8 @@ label input,label select,label textarea{margin-top:4px;color:var(--ink);font-wei
 .mitem{display:block;width:100%;text-align:left;border:0;background:var(--bg);border-radius:12px;min-height:50px;padding:12px 14px;margin-bottom:8px;font-size:16px;font-weight:500;color:var(--ink);cursor:pointer}
 .small{font-size:13px;color:var(--mut);margin:8px 2px}
 
-#toast{position:fixed;left:50%;bottom:calc(150px + var(--safeB));transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:14px;padding:8px 8px 8px 16px;display:none;gap:12px;align-items:center;box-shadow:0 8px 30px #0005;z-index:9;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:calc(150px + var(--safeB));transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:14px;padding:8px 8px 8px 16px;display:none;gap:12px;align-items:center;box-shadow:0 8px 30px #0005;z-index:9;width:max-content;max-width:calc(100% - 32px)}
+#toast span{flex:1}
 #toast.on{display:flex}
 #toast button{background:var(--acc);color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:600}
 
@@ -140,3 +141,19 @@ label input,label select,label textarea{margin-top:4px;color:var(--ink);font-wei
  .bar select{max-width:42%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* échéances groupées */
+.list .grp{font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:10px 4px 0;list-style:none}
+.list .grp:first-child{margin-top:0}
+.list .grp.r{color:var(--late)}
+.bell{display:inline-flex;align-items:center;gap:3px}.bell svg{width:13px;height:13px}
+/* bandeau notifications */
+.nbanner{background:var(--navy);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.nbanner p{margin:0;flex:1 1 220px;font-size:15px}
+.nbanner div{display:flex;gap:8px}
+.nbanner .ghost{color:#fff;border-color:#ffffff55}
+.calbtn{margin:0 0 8px}
+.mitem.check{display:flex;align-items:center;gap:10px}
+.mitem.check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--acc)}
+.mitem:disabled{opacity:.7;cursor:default}
+select:disabled{opacity:.5}

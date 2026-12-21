@@ -32,6 +32,10 @@
 <main>
  <!-- TÂCHES -->
  <section id="v-tasks" class="view">
+  <div class="nbanner" id="nbanner" hidden>
+   <p><b>Recevoir vos rappels ?</b> L’app peut vous prévenir à l’approche de vos échéances.</p>
+   <div><button class="btn" id="nYes" type="button">Activer</button><button class="ghost" id="nNo" type="button">Plus tard</button></div>
+  </div>
   <div class="stats" id="stats"></div>
   <div class="bar">
    <input id="q" type="search" placeholder="Rechercher une tâche" aria-label="Rechercher">
@@ -88,6 +92,10 @@
    </label>
    <label>Liste<input id="f-list" type="text" list="lists" maxlength="40" placeholder="Ex. : Clients"></label>
   </div>
+  <label>Rappel
+   <select id="f-remind"><option value="">Aucun</option><option value="0">À l'heure de l'échéance</option><option value="15">15 min avant</option><option value="60">1 h avant</option><option value="1440">La veille</option></select>
+  </label>
+  <button type="button" class="ghost wide calbtn" id="f-ics">Ajouter à mon calendrier</button>
   <datalist id="lists"></datalist>
   <div class="fact">
    <button type="button" class="ghost danger" id="f-del" hidden>Supprimer</button>
@@ -102,6 +110,10 @@
 <dialog id="menu">
  <div class="grab"></div>
  <h2>Options</h2>
+ <button class="mitem" id="notifBtn">Activer les notifications</button>
+ <p class="small" id="notifInfo"></p>
+ <label class="mitem check"><input type="checkbox" id="summary"> Résumé de la journée chaque matin</label>
+ <button class="mitem" id="icsAll">Ajouter mes échéances au calendrier du téléphone (.ics)</button>
  <button class="mitem" id="install" hidden>Installer l'application</button>
  <button class="mitem" id="export">Exporter une sauvegarde (.json)</button>
  <label class="mitem">Importer une sauvegarde<input id="import" type="file" accept="application/json,.json" hidden></label>
