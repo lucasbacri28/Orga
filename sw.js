@@ -1,7 +1,7 @@
 // Cache hors connexion. __VERSION__ est remplacé à chaque mise en ligne par l'action GitHub,
 // ce qui fait installer le nouveau service worker et vider l'ancien cache.
 const VERSION = 'mes-taches-__VERSION__';
-const FILES = ['./', 'index.html', 'style.css', 'parse.js', 'app.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'style.css', 'firebase-config.js', 'parse.js', 'app.js', 'sync.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -35,5 +35,16 @@ self.addEventListener('notificationclick', e => {
   e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
     for (const c of list) { c.postMessage({open: id}); return c.focus(); }
     return self.clients.openWindow('./' + (id && id !== 'resume' ? '?t=' + encodeURIComponent(id) : ''));
+  }));
+});
+
+// Notification envoyée par le serveur (rappel d'échéance), même quand l'app est fermée.
+self.addEventListener('push', e => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (err) {}
+  const d = p.data || p.notification || p;
+  e.waitUntil(self.registration.showNotification(d.title || 'Mes tâches', {
+    body: d.body || '', tag: d.tag || undefined,
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { tag: d.tag }
   }));
 });

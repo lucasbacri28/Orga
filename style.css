@@ -230,3 +230,26 @@ select:disabled{opacity:.5}
 .ins-after{box-shadow:0 3px 0 var(--acc)!important}
 .help summary{cursor:pointer;font-weight:600;min-height:32px}
 .help p{margin:6px 0}
+
+/* compte et synchronisation */
+.acct{background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.acct h3{margin:0 0 6px;font-size:16px}
+.acct .mitem{background:var(--card)}
+.acct-on{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.acct-on b{display:block;overflow-wrap:anywhere}
+.sstate{font-size:13px;color:var(--mut)}
+.sstate.ok{color:#1f9d55}.sstate.ok::before{content:"● "}
+.sstate.sync::before{content:"◌ "}
+.sstate.err{color:var(--late)}
+.err{color:var(--late)}
+.err:empty{display:none}
+.login label{margin-bottom:8px}
+.login .g2{margin-top:4px}
+.login .link{margin:6px 0 0;min-height:36px}
+.siri{margin-top:8px;font-size:14px}
+.siri summary{font-weight:600;cursor:pointer;min-height:36px}
+.siri ol{padding-left:20px;margin:6px 0}
+.siri li{margin-bottom:8px}
+.copyrow{display:flex;gap:6px;align-items:center;margin:4px 0}
+.copyrow code{flex:1;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;overflow-wrap:anywhere}
+.copyrow .pill{flex:none;min-height:36px}

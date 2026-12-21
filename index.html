@@ -144,6 +144,7 @@
 <dialog id="menu">
  <div class="grab"></div>
  <h2>Options</h2>
+ <section class="acct"><h3>Compte et synchronisation</h3><div id="acct"></div></section>
  <button class="mitem" id="notifBtn">Activer les notifications</button>
  <p class="small" id="notifInfo"></p>
  <label class="mitem check"><input type="checkbox" id="summary"> Résumé de la journée chaque matin</label>
@@ -158,14 +159,16 @@
   <p>Sur une tâche : glissez vers la gauche pour la reporter à demain, vers la droite pour la terminer. Appui long pour la déplacer (ordre, jour du calendrier, colonne du Kanban).</p>
  </details>
  <p class="small" id="howto"></p>
- <p class="small">Vos tâches sont enregistrées uniquement sur cet appareil. Exportez une sauvegarde pour les transférer.</p>
+ <p class="small">Sans compte, vos tâches restent uniquement sur cet appareil : exportez une sauvegarde pour les transférer.</p>
  <p class="small" id="ver"></p>
  <button class="ghost wide" id="menuClose">Fermer</button>
 </dialog>
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Annuler</button></div>
 
+<script src="firebase-config.js"></script>
 <script src="parse.js"></script>
 <script src="app.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>

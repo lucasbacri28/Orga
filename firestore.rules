@@ -1,0 +1,41 @@
+rules_version = '2';
+// Règles de sécurité Firestore de « Mes tâches ».
+// À coller dans la console Firebase : Firestore Database → Règles → Publier.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // Les tâches, appareils et réglages d'une personne : elle seule y accède.
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Rappels à envoyer en notification (lus par la tâche planifiée sur GitHub).
+    match /reminders/{rid} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid);
+      allow create, update: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && rid == request.auth.uid + '_' + request.resource.data.tag;
+    }
+
+    // Clé Siri : un code aléatoire qui permet d'ajouter des tâches sans se connecter.
+    match /inboxKeys/{key} {
+      allow create: if request.auth != null && key.size() >= 24
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow get, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Boîte de réception Siri : n'importe qui connaissant la clé peut déposer un texte,
+    // seul le propriétaire de la clé peut le lire et le retirer.
+    match /inbox/{key}/siri/{id} {
+      allow create: if exists(/databases/$(db)/documents/inboxKeys/$(key))
+        && request.resource.data.keys().hasOnly(['text'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 300;
+      allow read, delete: if request.auth != null
+        && get(/databases/$(db)/documents/inboxKeys/$(key)).data.uid == request.auth.uid;
+    }
+  }
+}

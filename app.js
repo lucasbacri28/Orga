@@ -24,7 +24,8 @@ const mondayOf=s=>{const d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));re
 const KEY='mes-taches-app-v1';
 let tasks=[];
 try{tasks=JSON.parse(localStorage.getItem(KEY))||[]}catch{tasks=[]}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch{toast('Impossible d’enregistrer sur cet appareil')}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch{toast('Impossible d’enregistrer sur cet appareil')}
+ window.Sync?.changed(tasks)};
 let settings={summary:true,lastSummary:'',hideBanner:false,sort:'smart',calMode:'month'};
 try{Object.assign(settings,JSON.parse(localStorage.getItem(KEY+'-settings'))||{})}catch{}
 const saveSettings=()=>{try{localStorage.setItem(KEY+'-settings',JSON.stringify(settings))}catch{}};
@@ -567,6 +568,8 @@ async function notify(title,body,tag){
 }
 function checkReminders(){
  const now=Date.now();let changed=false;
+ // avec un compte et les notifications push, c'est le serveur qui envoie les rappels
+ if(window.Sync?.pushOn)return dailySummary();
  for(const x of tasks){
   if(x.done||!x.due||x.remind==null||x.remind==='')continue;
   const f=fireAt(x);
@@ -609,7 +612,7 @@ async function askNotif(){
  if(!('Notification' in window))return notifState();
  try{await Notification.requestPermission()}catch{}
  notifState();
- if(canNotify()){toast('Notifications activées');checkReminders()}
+ if(canNotify()){toast('Notifications activées');checkReminders();window.Sync?.registerPush()}
 }
 $('notifBtn').onclick=askNotif;
 $('nYes').onclick=askNotif;
@@ -694,6 +697,17 @@ try{
 /* rafraîchir à minuit / au retour sur l'app */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();checkUpdate();checkReminders()}});
 setInterval(checkReminders,30000);
+
+/* ---------- interface pour sync.js ---------- */
+window.App={
+ tasks:()=>tasks,
+ replace(arr){tasks=arr;try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch{}render()},
+ busy:()=>!!drag||gest?.mode==='swipe',
+ fireAt,
+ reminderText:x=>'Échéance : '+longDate(x.due)+(x.time?' à '+x.time:''),
+ quickAdd:(t,s)=>quickAdd(t,s),
+ toast
+};
 
 /* ---------- démarrage ---------- */
 document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cm===settings.calMode));

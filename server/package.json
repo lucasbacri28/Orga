@@ -1,0 +1,7 @@
+{
+  "name": "mes-taches-serveur",
+  "private": true,
+  "description": "Tâche planifiée : envoie les rappels en notification push et traite les tâches dictées à Siri.",
+  "scripts": { "start": "node cron.js" },
+  "dependencies": { "firebase-admin": "13.6.0" }
+}

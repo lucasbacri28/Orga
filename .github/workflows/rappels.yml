@@ -1,0 +1,35 @@
+# Toutes les 5 minutes : envoie les rappels en notification push et ajoute les tâches dictées à Siri.
+# Nécessite le secret FIREBASE_SERVICE_ACCOUNT (Settings → Secrets and variables → Actions).
+# GitHub peut retarder les tâches planifiées de quelques minutes aux heures chargées.
+name: Rappels et Siri
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rappels
+  cancel-in-progress: false
+
+jobs:
+  rappels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TZ: Europe/Paris
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci --omit=dev --no-audit --no-fund
+        working-directory: server
+      - run: node cron.js
+        working-directory: server
