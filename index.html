@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mes tâches</title>
+<meta name="description" content="Gestionnaire de tâches avec calendrier, installable sur téléphone et utilisable hors connexion.">
+<meta name="theme-color" content="#12244a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mes tâches">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+ <div class="hrow">
+  <div>
+   <p id="today" class="eyebrow"></p>
+   <h1 id="htitle">Mes tâches</h1>
+  </div>
+  <button class="icon light" id="menuBtn" aria-label="Menu">
+   <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+  </button>
+ </div>
+ <div class="prog"><div class="pbar"><i id="pbar"></i></div><span id="ptxt">0 %</span></div>
+</header>
+
+<main>
+ <!-- TÂCHES -->
+ <section id="v-tasks" class="view">
+  <div class="stats" id="stats"></div>
+  <div class="bar">
+   <input id="q" type="search" placeholder="Rechercher une tâche" aria-label="Rechercher">
+   <select id="sort" aria-label="Trier">
+    <option value="smart">Tri intelligent</option>
+    <option value="due">Par échéance</option>
+    <option value="prio">Par priorité</option>
+    <option value="new">Plus récentes</option>
+    <option value="az">A → Z</option>
+   </select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <ul class="list" id="list"></ul>
+  <button class="link" id="clear" type="button">Supprimer les tâches terminées</button>
+ </section>
+
+ <!-- CALENDRIER -->
+ <section id="v-cal" class="view" hidden>
+  <div class="calhead">
+   <button class="icon" id="prevM" aria-label="Mois précédent"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <h2 id="mtitle"></h2>
+   <button class="icon" id="nextM" aria-label="Mois suivant"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+   <button class="pill" id="goToday" type="button">Aujourd'hui</button>
+  </div>
+  <div class="cal" id="cal" role="grid"></div>
+  <div class="dayhead">
+   <h3 id="dtitle"></h3>
+  </div>
+  <ul class="list" id="dlist"></ul>
+ </section>
+</main>
+
+<button class="fab" id="fab" aria-label="Nouvelle tâche"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<nav class="tabs">
+ <button data-v="tasks" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><span>Tâches</span></button>
+ <button data-v="cal" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Calendrier</span></button>
+</nav>
+
+<!-- Fiche tâche -->
+<dialog id="sheet">
+ <form id="form" method="dialog" autocomplete="off">
+  <div class="grab"></div>
+  <h2 id="ftitle">Nouvelle tâche</h2>
+  <label>Titre<input id="f-title" type="text" maxlength="200" required placeholder="Ex. : Relancer le client Dupont"></label>
+  <label>Notes<textarea id="f-notes" rows="3" maxlength="2000" placeholder="Détails, liens, numéros…"></textarea></label>
+  <div class="g2">
+   <label>Date<input id="f-due" type="date"></label>
+   <label>Heure<input id="f-time" type="time"></label>
+  </div>
+  <div class="g2">
+   <label>Priorité
+    <select id="f-prio"><option value="1">Basse</option><option value="2" selected>Normale</option><option value="3">Haute</option></select>
+   </label>
+   <label>Liste<input id="f-list" type="text" list="lists" maxlength="40" placeholder="Ex. : Clients"></label>
+  </div>
+  <datalist id="lists"></datalist>
+  <div class="fact">
+   <button type="button" class="ghost danger" id="f-del" hidden>Supprimer</button>
+   <span></span>
+   <button type="button" class="ghost" id="f-cancel">Annuler</button>
+   <button type="submit" class="btn" id="f-ok">Ajouter</button>
+  </div>
+ </form>
+</dialog>
+
+<!-- Menu -->
+<dialog id="menu">
+ <div class="grab"></div>
+ <h2>Options</h2>
+ <button class="mitem" id="install" hidden>Installer l'application</button>
+ <button class="mitem" id="export">Exporter une sauvegarde (.json)</button>
+ <label class="mitem">Importer une sauvegarde<input id="import" type="file" accept="application/json,.json" hidden></label>
+ <button class="mitem" id="demo">Ajouter des tâches d'exemple</button>
+ <p class="small" id="howto"></p>
+ <p class="small">Vos tâches sont enregistrées uniquement sur cet appareil. Exportez une sauvegarde pour les transférer.</p>
+ <button class="ghost wide" id="menuClose">Fermer</button>
+</dialog>
+
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Annuler</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
