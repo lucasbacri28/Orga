@@ -198,8 +198,40 @@ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
 $('howto').textContent=standalone?'L’application est installée sur cet appareil.':ios?'Pour installer sur iPhone : dans Safari, touchez Partager puis « Sur l’écran d’accueil ».':'Pour installer : dans le menu du navigateur, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+/* ---------- mises à jour automatiques ---------- */
+// __VERSION__ est remplacé à chaque mise en ligne par l'action GitHub (.github/workflows/deploy.yml).
+const APP_VERSION='__VERSION__';
+const dev=APP_VERSION.startsWith('__');
+$('ver').textContent='Version '+(dev?'de développement':APP_VERSION);
+let pending=null;
+async function checkUpdate(){
+ if(dev||!navigator.onLine)return;
+ try{
+  const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)return;
+  const d=await r.json();
+  if(d.version&&d.version!==APP_VERSION){pending=d;applyUpdate()}
+ }catch{}
+}
+async function applyUpdate(){
+ // on n'interrompt pas une saisie en cours : on réessaie quand la fiche est fermée
+ if(!pending||sheet.open||menu.open)return;
+ try{sessionStorage.setItem(KEY+'-updated',JSON.stringify(pending))}catch{}
+ try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch{}
+ location.reload();
+}
+sheet.addEventListener('close',()=>setTimeout(applyUpdate,300));
+menu.addEventListener('close',()=>setTimeout(applyUpdate,300));
+setTimeout(checkUpdate,1500);
+setInterval(checkUpdate,30*60*1000);
+try{
+ const u=JSON.parse(sessionStorage.getItem(KEY+'-updated'));
+ if(u){sessionStorage.removeItem(KEY+'-updated');
+  setTimeout(()=>toast('Application mise à jour'+(u.notes?.length?' : '+u.notes[0]:'')),600)}
+}catch{}
+
 /* rafraîchir à minuit / au retour sur l'app */
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();checkUpdate()}});
 
 let v0='tasks';try{v0=localStorage.getItem(KEY+'-view')||'tasks'}catch{}
 show(v0==='cal'?'cal':'tasks');

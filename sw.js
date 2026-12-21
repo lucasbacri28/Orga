@@ -1,10 +1,11 @@
-// Cache hors connexion : changez VERSION à chaque mise à jour des fichiers.
-const VERSION = 'mes-taches-v1';
+// Cache hors connexion. __VERSION__ est remplacé à chaque mise en ligne par l'action GitHub,
+// ce qui fait installer le nouveau service worker et vider l'ancien cache.
+const VERSION = 'mes-taches-__VERSION__';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
@@ -13,8 +14,13 @@ self.addEventListener('activate', e => {
 // Réseau d'abord (pour recevoir les mises à jour), cache si hors connexion.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const same = new URL(e.request.url).origin === location.origin;
+  if (!same) return;
+  // version.json n'est jamais mis en cache : il sert à détecter les mises à jour
+  if (e.request.url.includes('version.json')) return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request.url, {cache: 'no-cache'}).then(r => {
+      if (!r.ok) return r;
       const copy = r.clone();
       caches.open(VERSION).then(c => c.put(e.request, copy));
       return r;
