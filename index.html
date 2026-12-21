@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mes tâches</title>
-<meta name="description" content="Gestionnaire de tâches avec calendrier, installable sur téléphone et utilisable hors connexion.">
+<meta name="description" content="Gestionnaire de tâches avec calendrier, Kanban et rappels, installable sur téléphone et utilisable hors connexion.">
 <meta name="theme-color" content="#12244a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -30,6 +30,16 @@
 </header>
 
 <main>
+ <!-- Saisie rapide (toutes les vues) -->
+ <form id="quick" class="quick" autocomplete="off">
+  <div class="qrow">
+   <input id="qin" type="text" maxlength="300" enterkeyhint="done" aria-label="Ajouter une tâche" placeholder="Ex. : Appeler Martin demain 14h #Clients !">
+   <button class="icon mic" id="mic" type="button" aria-label="Dicter une tâche" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+   <button class="btn" type="submit">Ajouter</button>
+  </div>
+  <div class="qprev" id="qprev" aria-live="polite"></div>
+ </form>
+
  <!-- TÂCHES -->
  <section id="v-tasks" class="view">
   <div class="nbanner" id="nbanner" hidden>
@@ -40,40 +50,56 @@
   <div class="bar">
    <input id="q" type="search" placeholder="Rechercher une tâche" aria-label="Rechercher">
    <select id="sort" aria-label="Trier">
-    <option value="smart">Tri intelligent</option>
-    <option value="due">Par échéance</option>
+    <option value="smart">Par échéance</option>
+    <option value="manual">Mon ordre</option>
     <option value="prio">Par priorité</option>
     <option value="new">Plus récentes</option>
     <option value="az">A → Z</option>
    </select>
   </div>
   <div class="chips" id="chips"></div>
+  <p class="hint" id="hint"></p>
   <ul class="list" id="list"></ul>
   <button class="link" id="clear" type="button">Supprimer les tâches terminées</button>
  </section>
 
  <!-- CALENDRIER -->
  <section id="v-cal" class="view" hidden>
+  <div class="seg" role="group" aria-label="Affichage">
+   <button type="button" data-cm="month" aria-pressed="true">Mois</button>
+   <button type="button" data-cm="week" aria-pressed="false">Semaine</button>
+  </div>
   <div class="calhead">
-   <button class="icon" id="prevM" aria-label="Mois précédent"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <button class="icon" id="prevM" aria-label="Précédent"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
    <h2 id="mtitle"></h2>
-   <button class="icon" id="nextM" aria-label="Mois suivant"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+   <button class="icon" id="nextM" aria-label="Suivant"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
    <button class="pill" id="goToday" type="button">Aujourd'hui</button>
   </div>
-  <div class="cal" id="cal" role="grid"></div>
-  <div class="dayhead">
-   <h3 id="dtitle"></h3>
+  <div id="monthView">
+   <div class="cal" id="cal" role="grid"></div>
+   <div class="dayhead"><h3 id="dtitle"></h3></div>
+   <ul class="list" id="dlist"></ul>
   </div>
-  <ul class="list" id="dlist"></ul>
+  <div id="weekView" hidden>
+   <div class="week" id="week"></div>
+  </div>
+ </section>
+
+ <!-- KANBAN -->
+ <section id="v-kanban" class="view" hidden>
+  <div class="kanban" id="kanban"></div>
  </section>
 </main>
 
-<button class="fab" id="fab" aria-label="Nouvelle tâche"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="fab" id="fab" aria-label="Nouvelle tâche détaillée"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <nav class="tabs">
  <button data-v="tasks" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><span>Tâches</span></button>
  <button data-v="cal" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Calendrier</span></button>
+ <button data-v="kanban" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="15.5" y="4" width="5" height="7" rx="1.5"/></svg><span>Kanban</span></button>
 </nav>
+
+<div id="ghost" aria-hidden="true"></div>
 
 <!-- Fiche tâche -->
 <dialog id="sheet">
@@ -90,7 +116,15 @@
    <label>Priorité
     <select id="f-prio"><option value="1">Basse</option><option value="2" selected>Normale</option><option value="3">Haute</option></select>
    </label>
+   <label>Statut
+    <select id="f-status"><option value="todo">À faire</option><option value="doing">En cours</option><option value="done">Terminée</option></select>
+   </label>
+  </div>
+  <div class="g2">
    <label>Liste<input id="f-list" type="text" list="lists" maxlength="40" placeholder="Ex. : Clients"></label>
+   <label>Répéter
+    <select id="f-repeat"><option value="">Jamais</option><option value="daily">Tous les jours</option><option value="weekdays">Jours ouvrés (lun.–ven.)</option><option value="weekly">Toutes les semaines</option><option value="monthly">Tous les mois</option><option value="yearly">Tous les ans</option></select>
+   </label>
   </div>
   <label>Rappel
    <select id="f-remind"><option value="">Aucun</option><option value="0">À l'heure de l'échéance</option><option value="15">15 min avant</option><option value="60">1 h avant</option><option value="1440">La veille</option></select>
@@ -118,6 +152,11 @@
  <button class="mitem" id="export">Exporter une sauvegarde (.json)</button>
  <label class="mitem">Importer une sauvegarde<input id="import" type="file" accept="application/json,.json" hidden></label>
  <button class="mitem" id="demo">Ajouter des tâches d'exemple</button>
+ <details class="small help">
+  <summary>Astuces</summary>
+  <p>Saisie rapide : « Appeler Martin demain 14h #Clients ! », « TVA le 15 de chaque mois », « Sport tous les lundis 18h ».</p>
+  <p>Sur une tâche : glissez vers la gauche pour la reporter à demain, vers la droite pour la terminer. Appui long pour la déplacer (ordre, jour du calendrier, colonne du Kanban).</p>
+ </details>
  <p class="small" id="howto"></p>
  <p class="small">Vos tâches sont enregistrées uniquement sur cet appareil. Exportez une sauvegarde pour les transférer.</p>
  <p class="small" id="ver"></p>
@@ -126,6 +165,7 @@
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Annuler</button></div>
 
+<script src="parse.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

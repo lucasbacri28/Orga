@@ -1,8 +1,8 @@
 {
   "version": "__VERSION__",
   "notes": [
-    "Rappels et notifications pour vos échéances",
-    "Tâches regroupées par échéance (en retard, aujourd'hui, demain…)",
-    "Ajout des échéances au calendrier du téléphone"
+    "Nouveau : Kanban, vue semaine, tâches récurrentes et saisie intelligente",
+    "Glissez une tâche pour la reporter ou la terminer, appui long pour la déplacer",
+    "Dictée vocale, rappels et notifications"
   ]
 }

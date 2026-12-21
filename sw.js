@@ -1,7 +1,7 @@
 // Cache hors connexion. __VERSION__ est remplacé à chaque mise en ligne par l'action GitHub,
 // ce qui fait installer le nouveau service worker et vider l'ancien cache.
 const VERSION = 'mes-taches-__VERSION__';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'style.css', 'parse.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

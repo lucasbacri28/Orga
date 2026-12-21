@@ -3,9 +3,14 @@
 Application de gestion de tâches avec calendrier, installable sur téléphone (PWA) et utilisable hors connexion.
 
 ## Fonctionnalités
-- Tâches avec titre, notes, date, heure, priorité et liste
-- Filtres : à faire, aujourd'hui, en retard, terminées ; recherche et tri
-- Calendrier mensuel avec les tâches de chaque jour
+- Tâches avec titre, notes, date, heure, priorité, liste, statut, répétition et rappel
+- Saisie intelligente (« Appeler Martin demain 14h #Clients ! ») et dictée vocale
+- Tâches récurrentes : tous les jours, jours ouvrés, chaque semaine, chaque mois, chaque année
+- Filtres : à faire, aujourd'hui, en retard, terminées ; recherche ; tri par échéance ou ordre manuel
+- Gestes : glisser à gauche = reporter à demain, à droite = terminer ; appui long = déplacer
+- Calendrier mois et semaine (par heure), Kanban (À faire / En cours / Fait), glisser-déposer
+- Rappels, notifications, résumé du matin, export vers le calendrier du téléphone (.ics)
+- Ouverture avec `?add=texte` pour ajouter une tâche depuis un raccourci (Siri)
 - Export / import d'une sauvegarde (.json)
 - Mode sombre automatique, fonctionne hors connexion
 
@@ -13,6 +18,7 @@ Les tâches sont enregistrées uniquement sur l'appareil (localStorage).
 
 ## Fichiers
 - `index.html`, `style.css`, `app.js` : l'application
+- `parse.js` : saisie intelligente (testable avec Node)
 - `manifest.webmanifest`, `sw.js`, `icons/` : installation et mode hors connexion
 - `version.json` : numéro de version et nouveautés affichées après une mise à jour
 - `archive/v1/` : première version (page simple)

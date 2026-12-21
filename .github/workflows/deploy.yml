@@ -30,7 +30,7 @@ jobs:
         run: |
           VERSION="$(date -u +%Y.%m.%d-%H%M)-${GITHUB_SHA::7}"
           mkdir _site
-          cp -r index.html style.css app.js sw.js manifest.webmanifest version.json icons archive _site/
+          cp -r index.html style.css parse.js app.js sw.js manifest.webmanifest version.json icons archive _site/
           sed -i "s/__VERSION__/${VERSION}/g" _site/app.js _site/sw.js _site/version.json
           echo "Version mise en ligne : ${VERSION}"
 
