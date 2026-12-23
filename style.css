@@ -308,3 +308,9 @@ header::after{content:"";display:block;max-width:900px;margin:14px auto 0;height
 .idea .note{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;margin-top:4px}
 .idea .meta{margin-top:6px}
 .ideas .empty{grid-column:1/-1}
+/* Idées : écran à part (sans onglets ni progression) */
+.htxt{flex:1;min-width:0}
+.hbtns{display:flex;gap:2px}
+#backBtn{display:none;margin-left:-10px}
+body[data-view=ideas] #backBtn{display:grid}
+body[data-view=ideas] #ideasBtn,body[data-view=ideas] .prog,body[data-view=ideas] .tabs,body[data-view=ideas] header::after{display:none}

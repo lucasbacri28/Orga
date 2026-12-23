@@ -282,8 +282,12 @@ $('i-task').onclick=()=>{
 };
 
 /* ---------- navigation ---------- */
+let lastView='tasks';
+$('ideasBtn').onclick=()=>show('ideas');
+$('backBtn').onclick=()=>show(lastView);
 const TITLES={tasks:'Mes tâches',cal:'Calendrier',kanban:'Kanban',ideas:'Idées'};
 function show(v){
+ if(v!=='ideas')lastView=v;
  view=v;
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
  for(const k in TITLES)$('v-'+k).hidden=k!==v;
