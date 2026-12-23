@@ -30,6 +30,11 @@ let settings={summary:true,lastSummary:'',hideBanner:false,sort:'smart',calMode:
 try{Object.assign(settings,JSON.parse(localStorage.getItem(KEY+'-settings'))||{})}catch{}
 const saveSettings=()=>{try{localStorage.setItem(KEY+'-settings',JSON.stringify(settings))}catch{}};
 
+// Idées : stockées à part (clé KEY+'-ideas'), sans échéance. Format : {id,text,notes,created}
+let ideas=[];
+try{ideas=JSON.parse(localStorage.getItem(KEY+'-ideas'))||[]}catch{ideas=[]}
+const saveIdeas=()=>{try{localStorage.setItem(KEY+'-ideas',JSON.stringify(ideas))}catch{toast('Impossible d’enregistrer sur cet appareil')}};
+
 let view='tasks',filter='open',list='',editId=null;
 let month=today().slice(0,7), selDay=today(), weekStart=mondayOf(today());
 
@@ -147,6 +152,7 @@ function render(){
 
  if(view==='tasks')renderTasks(lists,open,done,t);
  else if(view==='cal')settings.calMode==='week'?renderWeek():renderMonth();
+ else if(view==='ideas')renderIdeas();
  else renderKanban();
 }
 
@@ -227,14 +233,63 @@ function renderKanban(){
   </section>`}).join('');
 }
 
+/* ---------- idées ---------- */
+function renderIdeas(){
+ const arr=[...ideas].sort((a,b)=>b.created-a.created);
+ $('ideas').innerHTML=arr.length?arr.map(x=>`<li><button class="idea" data-i="${esc(x.id)}"><div class="tt">${esc(x.text)}</div>
+  ${x.notes?`<div class="note">${esc(x.notes)}</div>`:''}<div class="meta">${new Date(x.created).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})}</div></button></li>`).join('')
+  :'<li class="empty"><b>Aucune idée pour l’instant</b>Notez-la ci-dessus : elle restera ici, sans date, jusqu’à ce que vous en fassiez une tâche.</li>';
+}
+function addIdea(text,source){
+ text=String(text||'').trim().slice(0,300);if(!text)return false;
+ const x={id:uid(),text,notes:'',created:Date.now()};
+ ideas.push(x);saveIdeas();render();
+ toast((source||'Idée ajoutée')+' : '+text,()=>{ideas=ideas.filter(i=>i.id!==x.id);saveIdeas();render()});
+ return true;
+}
+const isheet=$('isheet');let ideaId=null,ideaToTask=null;
+function openIdea(x){
+ ideaId=x?.id||null;
+ $('ititle').textContent=x?'Modifier l’idée':'Nouvelle idée';
+ $('i-ok').textContent=x?'Enregistrer':'Ajouter';
+ $('i-del').hidden=$('i-task').hidden=!x;
+ $('i-text').value=x?.text||'';$('i-notes').value=x?.notes||'';
+ isheet.showModal();
+ if(!x)setTimeout(()=>$('i-text').focus(),50);
+}
+$('ideas').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openIdea(ideas.find(x=>x.id===b.dataset.i))};
+$('i-cancel').onclick=()=>isheet.close();
+isheet.addEventListener('click',e=>{if(e.target===isheet)isheet.close()});
+$('iform').addEventListener('submit',e=>{
+ e.preventDefault();
+ const text=$('i-text').value.trim();if(!text)return;
+ const notes=$('i-notes').value.trim(),old=ideas.find(x=>x.id===ideaId);
+ if(old)Object.assign(old,{text,notes});else ideas.push({id:uid(),text,notes,created:Date.now()});
+ saveIdeas();isheet.close();render();
+ if(!old)toast('Idée ajoutée');
+});
+$('i-del').onclick=()=>{
+ const i=ideas.findIndex(x=>x.id===ideaId);if(i<0)return;
+ const [x]=ideas.splice(i,1);saveIdeas();isheet.close();render();
+ toast('Idée supprimée',()=>{ideas.push(x);saveIdeas();render()});
+};
+$('i-task').onclick=()=>{
+ const x=ideas.find(i=>i.id===ideaId);if(!x)return;
+ isheet.close();openSheet(null,'');
+ $('f-title').value=x.text.slice(0,200);$('f-notes').value=x.notes||'';
+ $('ftitle').textContent='Transformer en tâche';
+ ideaToTask=x.id;
+};
+
 /* ---------- navigation ---------- */
-const TITLES={tasks:'Mes tâches',cal:'Calendrier',kanban:'Kanban'};
+const TITLES={tasks:'Mes tâches',cal:'Calendrier',kanban:'Kanban',ideas:'Idées'};
 function show(v){
  view=v;
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
  for(const k in TITLES)$('v-'+k).hidden=k!==v;
  $('htitle').textContent=TITLES[v];
  document.body.dataset.view=v;
+ $('qin').placeholder=PH();
  try{localStorage.setItem(KEY+'-view',v)}catch{}
  render();scrollTo(0,0);
 }
@@ -270,7 +325,7 @@ function onItemClick(e){
 /* ---------- saisie rapide ---------- */
 function preview(){
  const v=$('qin').value.trim();
- if(!v){$('qprev').innerHTML='';return}
+ if(!v||view==='ideas'){$('qprev').innerHTML='';return}
  const r=window.parseQuick(v);
  const bits=[];
  if(r.due)bits.push(fmtDue(r.due,r.time));
@@ -279,7 +334,9 @@ function preview(){
  if(r.prio===3)bits.push('Priorité haute');
  $('qprev').innerHTML=bits.length?`<span class="lbl">${esc(r.title||'…')}</span>`+bits.map(b=>`<span class="chip">${esc(b)}</span>`).join(''):'';
 }
+const PH=()=>view==='ideas'?'Notez une idée…':'Ex. : Appeler Martin demain 14h #Clients !';
 function quickAdd(text,source){
+ if(view==='ideas'&&(!source||source==='Ajoutée en dictée'))return addIdea(text,source&&'Idée ajoutée en dictée');
  const r=window.parseQuick(text);
  if(!r.title)return false;
  const t={id:uid(),title:r.title,notes:'',done:false,doing:false,prio:r.prio||2,
@@ -305,9 +362,9 @@ if(SR){
    let finalText='';
    rec.onresult=e=>{let s='';for(const r of e.results){s+=r[0].transcript;if(r.isFinal)finalText=s}$('qin').value=s;preview()};
    rec.onerror=e=>{toast(e.error==='not-allowed'||e.error==='service-not-allowed'?'Micro refusé : autorisez-le dans les réglages du téléphone':'Je n’ai pas compris, réessayez')};
-   rec.onend=()=>{$('mic').classList.remove('on');rec=null;$('qin').placeholder='Ex. : Appeler Martin demain 14h #Clients !';
+   rec.onend=()=>{$('mic').classList.remove('on');rec=null;$('qin').placeholder=PH();
     const v=(finalText||$('qin').value).trim();if(v&&quickAdd(v,'Ajoutée en dictée')){$('qin').value='';preview()}};
-   $('mic').classList.add('on');$('qin').value='';$('qin').placeholder='Parlez… ex. « Appeler Martin demain à 14 h »';
+   $('mic').classList.add('on');$('qin').value='';$('qin').placeholder=view==='ideas'?'Parlez… dites votre idée':'Parlez… ex. « Appeler Martin demain à 14 h »';
    rec.start();
   }catch{rec=null;$('mic').classList.remove('on');toast('Dictée indisponible : utilisez le micro du clavier')}
  };
@@ -316,7 +373,7 @@ if(SR){
 /* ---------- fiche tâche ---------- */
 const sheet=$('sheet');
 function openSheet(x,day){
- editId=x?.id||null;
+ editId=x?.id||null;ideaToTask=null;
  $('ftitle').textContent=x?'Modifier la tâche':'Nouvelle tâche';
  $('f-ok').textContent=x?'Enregistrer':'Ajouter';
  $('f-del').hidden=!x;
@@ -330,7 +387,7 @@ function openSheet(x,day){
  sheet.showModal();
  if(!x)setTimeout(()=>$('f-title').focus(),50);
 }
-$('fab').onclick=()=>openSheet(null,view==='cal'&&settings.calMode==='month'?selDay:'');
+$('fab').onclick=()=>view==='ideas'?openIdea(null):openSheet(null,view==='cal'&&settings.calMode==='month'?selDay:'');
 $('f-cancel').onclick=()=>sheet.close();
 $('f-del').onclick=()=>{const id=editId;sheet.close();remove([id])};
 sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
@@ -348,7 +405,11 @@ $('form').addEventListener('submit',e=>{
  if(st==='done'&&!wasDone){upsert({...t,done:false},true);complete(tasks.find(x=>x.id===t.id))}
  else if(st!=='done'&&wasDone){upsert(t,true);setDone(tasks.find(x=>x.id===t.id),false)}
  else upsert(t,true);
- if(!old&&st!=='done')toast('Tâche ajoutée');
+ if(!old&&ideaToTask){
+  const i=ideas.findIndex(x=>x.id===ideaToTask),[idea]=i<0?[]:ideas.splice(i,1);ideaToTask=null;saveIdeas();render();
+  toast('Idée transformée en tâche',()=>{tasks=tasks.filter(x=>x.id!==t.id);save();if(idea)ideas.push(idea);saveIdeas();render()});
+ }
+ else if(!old&&st!=='done')toast('Tâche ajoutée');
 });
 
 /* ---------- gestes : glisser pour reporter/terminer, appui long pour déplacer ---------- */
@@ -516,7 +577,7 @@ $('menuBtn').onclick=()=>{notifState();menu.showModal()};
 $('menuClose').onclick=()=>menu.close();
 menu.addEventListener('click',e=>{if(e.target===menu)menu.close()});
 $('export').onclick=()=>{
- const blob=new Blob([JSON.stringify({app:'mes-taches',version:1,exported:new Date().toISOString(),tasks},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'mes-taches',version:1,exported:new Date().toISOString(),tasks,ideas},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mes-taches-'+today()+'.json';
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
@@ -531,8 +592,11 @@ $('import').onchange=async e=>{
   const d=JSON.parse(await f.text()),arr=Array.isArray(d)?d:d.tasks;
   if(!Array.isArray(arr))throw 0;
   const c=arr.filter(x=>x&&typeof x.title==='string').map(clean);
-  const ids=new Set(c.map(x=>x.id));tasks=[...tasks.filter(x=>!ids.has(x.id)),...c];save();render();
-  menu.close();toast(c.length+' tâche'+(c.length>1?'s':'')+' importée'+(c.length>1?'s':''));
+  const ids=new Set(c.map(x=>x.id));tasks=[...tasks.filter(x=>!ids.has(x.id)),...c];save();
+  const ci=(Array.isArray(d.ideas)?d.ideas:[]).filter(x=>x&&typeof x.text==='string'&&x.text.trim())
+   .map(x=>({id:String(x.id||uid()),text:x.text.slice(0,300),notes:String(x.notes||'').slice(0,2000),created:+x.created||Date.now()}));
+  const iids=new Set(ci.map(x=>x.id));ideas=[...ideas.filter(x=>!iids.has(x.id)),...ci];saveIdeas();render();
+  menu.close();toast(c.length+' tâche'+(c.length>1?'s':'')+' importée'+(c.length>1?'s':'')+(ci.length?' · '+ci.length+' idée'+(ci.length>1?'s':''):''));
  }catch{toast('Fichier de sauvegarde illisible')}
  e.target.value='';
 };

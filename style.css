@@ -125,7 +125,7 @@ dialog::backdrop{background:#0a1633aa}
 @media(max-width:600px){
  dialog{margin:auto 0 0;max-width:100%;border-radius:22px 22px 0 0;padding-bottom:var(--safeB)}
 }
-#form,#menu{padding:10px 20px 20px}
+#form,#iform,#menu{padding:10px 20px 20px}
 #menu{display:none}#menu[open]{display:block}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}
 dialog h2{margin:0 0 12px;font-size:22px}
@@ -299,3 +299,12 @@ header::after{content:"";display:block;max-width:900px;margin:14px auto 0;height
 #toast button{background:var(--lime);color:var(--navy)}
 .mic.on{background:var(--lime);border-color:var(--lime);color:var(--navy)}
 :focus-visible{outline-color:var(--limeDeep)}
+
+/* Idées */
+.ideas{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+@media(min-width:700px){.ideas{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}}
+.idea{display:block;width:100%;text-align:left;border:0;border-left:4px solid var(--lime,#b6be57);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 1px 2px #0a16330f;font:inherit}
+.idea .tt{font-weight:600}
+.idea .note{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;margin-top:4px}
+.idea .meta{margin-top:6px}
+.ideas .empty{grid-column:1/-1}
