@@ -1,8 +1,7 @@
 {
   "version": "__VERSION__",
   "notes": [
-    "Nouveau look aux couleurs bleu ardoise et vert anis",
-    "Nouvelle icône d'application",
-    "Préparation de la synchronisation entre appareils (bientôt disponible)"
+    "Nouveau : l'onglet Idées pour noter vos idées sans échéance",
+    "Touchez une idée pour la modifier ou en faire une tâche"
   ]
 }
