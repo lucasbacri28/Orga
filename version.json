@@ -1,7 +1,7 @@
 {
   "version": "__VERSION__",
   "notes": [
-    "Nouveau : l'onglet Idées pour noter vos idées sans échéance",
-    "Touchez une idée pour la modifier ou en faire une tâche"
+    "Les Idées ont leur propre écran : touchez l'ampoule en haut à droite",
+    "La flèche en haut à gauche ramène à vos tâches"
   ]
 }
